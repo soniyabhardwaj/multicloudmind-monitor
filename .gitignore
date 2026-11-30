@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+# Build outputs
+dist/
+frontend/dist/
+build/
+
+# Environment variables & Cloud Credentials (NEVER commit secrets!)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*service-account*.json
+gcp-credentials.json
+
+# Python / ML
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
