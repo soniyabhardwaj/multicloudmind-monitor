@@ -6,17 +6,25 @@ An AI-Powered Multi-Cloud Monitoring, Prediction, and Cost Optimization Platform
 
 ```text
 multicloudmind-monitor/
-├── frontend/       # React + Vite interactive dashboard
-├── backend/        # (Planned) Node.js + Express API & cloud collectors
-└── ml-service/     # (Planned) Python + Scikit-learn prediction & anomaly service
+├── frontend/       # React + Vite interactive dashboard (Port 5173)
+├── backend/        # Node.js + Express API, MongoDB models & cloud normalizer (Port 5000)
+└── ml-service/     # (Planned) Python + Scikit-learn prediction & anomaly service (Port 8000)
 ```
 
-## Run the Frontend Locally
+## Run Locally (Frontend + Backend Connected)
 
+### 1. Start the Backend (Port 5000)
+```bash
+cd backend
+npm install
+npm start
+```
+> By default, the backend runs with an **In-Memory Store** and simulated AWS/Azure/GCP payloads so it works immediately. To persist data in **MongoDB Atlas**, create `backend/.env` (from `backend/.env.example`) and add your `MONGO_URI`.
+
+### 2. Start the Frontend (Port 5173)
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-
-By default, the dashboard runs in **Demo Mode (Mock Data)** so you can explore all charts, AI forecasts, anomaly alerts, and cost optimization recommendations immediately. Once your Express backend is running on `http://localhost:5000/api`, the frontend automatically switches to **Live Backend Connected** mode.
+Open `http://localhost:5173`. When the backend is running on port `5000`, the sidebar badge switches from **Demo Mode** to **Live Backend Connected**.
