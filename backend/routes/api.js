@@ -1,6 +1,6 @@
 import axios from 'axios';
 import express from 'express';
-import { isDatabaseConnected } from '../config/db.js';
+import { getDatabaseMode } from '../config/db.js';
 import {
   getAnomalies,
   getCostForecast,
@@ -14,7 +14,7 @@ const router = express.Router();
 router.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
-    database: isDatabaseConnected() ? 'mongodb' : 'in-memory',
+    database: getDatabaseMode(),
     timestamp: new Date().toISOString(),
   });
 });

@@ -1,4 +1,4 @@
-import { isDatabaseConnected } from '../config/db.js';
+import { getDatabaseMode, getSupabaseClient } from '../config/db.js';
 import { AnomalyAlert } from '../models/AnomalyAlert.js';
 import { CloudResource } from '../models/CloudResource.js';
 import { CostRecommendation } from '../models/CostRecommendation.js';
@@ -37,7 +37,28 @@ function filterProvider(items, provider) {
 }
 
 export async function saveResources(normalizedResources) {
-  if (isDatabaseConnected()) {
+  const mode = getDatabaseMode();
+
+  if (mode === 'supabase') {
+    const supabase = getSupabaseClient();
+    const rows = normalizedResources.map((r) => ({
+      id: r.id,
+      name: r.name,
+      provider: r.provider,
+      service: r.service,
+      region: r.region,
+      cpu: r.cpu,
+      memory: r.memory,
+      daily_cost: r.dailyCost,
+      status: r.status,
+      updated_at: new Date().toISOString(),
+    }));
+    const { error } = await supabase.from('cloud_resources').upsert(rows, { onConflict: 'id' });
+    if (error) console.error('[Supabase] Failed to upsert cloud_resources:', error.message);
+    return;
+  }
+
+  if (mode === 'mongodb') {
     for (const resource of normalizedResources) {
       await CloudResource.findOneAndUpdate({ id: resource.id }, resource, {
         upsert: true,
@@ -46,11 +67,21 @@ export async function saveResources(normalizedResources) {
     }
     return;
   }
+
   memoryStore.resources = normalizedResources;
 }
 
 export async function saveAnomalies(anomalies) {
-  if (isDatabaseConnected()) {
+  const mode = getDatabaseMode();
+
+  if (mode === 'supabase') {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.from('anomaly_alerts').upsert(anomalies, { onConflict: 'id' });
+    if (error) console.error('[Supabase] Failed to upsert anomaly_alerts:', error.message);
+    return;
+  }
+
+  if (mode === 'mongodb') {
     for (const alert of anomalies) {
       await AnomalyAlert.findOneAndUpdate({ id: alert.id }, alert, {
         upsert: true,
@@ -59,11 +90,31 @@ export async function saveAnomalies(anomalies) {
     }
     return;
   }
+
   memoryStore.anomalies = anomalies;
 }
 
 export async function saveRecommendations(recommendations) {
-  if (isDatabaseConnected()) {
+  const mode = getDatabaseMode();
+
+  if (mode === 'supabase') {
+    const supabase = getSupabaseClient();
+    const rows = recommendations.map((rec) => ({
+      id: rec.id,
+      provider: rec.provider,
+      resource: rec.resource,
+      issue: rec.issue,
+      action: rec.action,
+      monthly_savings: rec.monthlySavings,
+      impact: rec.impact,
+      updated_at: new Date().toISOString(),
+    }));
+    const { error } = await supabase.from('cost_recommendations').upsert(rows, { onConflict: 'id' });
+    if (error) console.error('[Supabase] Failed to upsert cost_recommendations:', error.message);
+    return;
+  }
+
+  if (mode === 'mongodb') {
     for (const rec of recommendations) {
       await CostRecommendation.findOneAndUpdate({ id: rec.id }, rec, {
         upsert: true,
@@ -72,30 +123,100 @@ export async function saveRecommendations(recommendations) {
     }
     return;
   }
+
   memoryStore.recommendations = recommendations;
 }
 
 export async function getResources(provider = 'ALL') {
-  if (isDatabaseConnected()) {
+  const mode = getDatabaseMode();
+
+  if (mode === 'supabase') {
+    const supabase = getSupabaseClient();
+    let query = supabase.from('cloud_resources').select('*').order('provider');
+    if (provider && provider !== 'ALL') {
+      query = query.eq('provider', provider);
+    }
+    const { data, error } = await query;
+    if (error) {
+      console.error('[Supabase] Read error cloud_resources:', error.message);
+      return filterProvider(memoryStore.resources, provider);
+    }
+    return data.map((row) => ({
+      id: row.id,
+      name: row.name,
+      provider: row.provider,
+      service: row.service,
+      region: row.region,
+      cpu: row.cpu,
+      memory: row.memory,
+      dailyCost: Number(row.daily_cost),
+      status: row.status,
+    }));
+  }
+
+  if (mode === 'mongodb') {
     const query = provider && provider !== 'ALL' ? { provider } : {};
     return CloudResource.find(query).lean();
   }
+
   return filterProvider(memoryStore.resources, provider);
 }
 
 export async function getAnomalies(provider = 'ALL') {
-  if (isDatabaseConnected()) {
+  const mode = getDatabaseMode();
+
+  if (mode === 'supabase') {
+    const supabase = getSupabaseClient();
+    let query = supabase.from('anomaly_alerts').select('*');
+    if (provider && provider !== 'ALL') {
+      query = query.eq('provider', provider);
+    }
+    const { data, error } = await query;
+    if (error) {
+      console.error('[Supabase] Read error anomaly_alerts:', error.message);
+      return filterProvider(memoryStore.anomalies, provider);
+    }
+    return data;
+  }
+
+  if (mode === 'mongodb') {
     const query = provider && provider !== 'ALL' ? { provider } : {};
     return AnomalyAlert.find(query).lean();
   }
+
   return filterProvider(memoryStore.anomalies, provider);
 }
 
 export async function getRecommendations(provider = 'ALL') {
-  if (isDatabaseConnected()) {
+  const mode = getDatabaseMode();
+
+  if (mode === 'supabase') {
+    const supabase = getSupabaseClient();
+    let query = supabase.from('cost_recommendations').select('*');
+    if (provider && provider !== 'ALL') {
+      query = query.eq('provider', provider);
+    }
+    const { data, error } = await query;
+    if (error) {
+      console.error('[Supabase] Read error cost_recommendations:', error.message);
+      return filterProvider(memoryStore.recommendations, provider);
+    }
+    return data.map((row) => ({
+      id: row.id,
+      provider: row.provider,
+      resource: row.resource,
+      issue: row.issue,
+      action: row.action,
+      monthlySavings: row.monthly_savings,
+      impact: row.impact,
+    }));
+  }
+
+  if (mode === 'mongodb') {
     const query = provider && provider !== 'ALL' ? { provider } : {};
     return CostRecommendation.find(query).lean();
   }
+
   return filterProvider(memoryStore.recommendations, provider);
 }
 

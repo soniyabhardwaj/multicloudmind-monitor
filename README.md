@@ -6,25 +6,33 @@ An AI-Powered Multi-Cloud Monitoring, Prediction, and Cost Optimization Platform
 
 ```text
 multicloudmind-monitor/
-├── frontend/       # React + Vite interactive dashboard (Port 5173)
-├── backend/        # Node.js + Express API, MongoDB models & cloud normalizer (Port 5000)
-└── ml-service/     # (Planned) Python + Scikit-learn prediction & anomaly service (Port 8000)
+├── frontend/       # React + Vite interactive dashboard (Vercel-ready)
+├── backend/        # Node.js + Express API, Supabase/MongoDB store & cloud normalizer
+└── ml-service/     # (Planned) Python + Scikit-learn prediction & anomaly service
 ```
 
-## Run Locally (Frontend + Backend Connected)
+## Database Setup (Supabase)
+1. Create a free project on [Supabase](https://supabase.com).
+2. Open **SQL Editor** and run `backend/supabase/schema.sql`.
+3. Copy `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from **Project Settings -> API** into `backend/.env`.
 
-### 1. Start the Backend (Port 5000)
+## Run Locally
+### 1. Backend (Port 5000)
 ```bash
 cd backend
 npm install
 npm start
 ```
-> By default, the backend runs with an **In-Memory Store** and simulated AWS/Azure/GCP payloads so it works immediately. To persist data in **MongoDB Atlas**, create `backend/.env` (from `backend/.env.example`) and add your `MONGO_URI`.
 
-### 2. Start the Frontend (Port 5173)
+### 2. Frontend (Port 5173)
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-Open `http://localhost:5173`. When the backend is running on port `5000`, the sidebar badge switches from **Demo Mode** to **Live Backend Connected**.
+
+## Deploy Frontend on Vercel
+1. Import this GitHub repository on [Vercel](https://vercel.com).
+2. Set **Root Directory** to `frontend`.
+3. Add Environment Variable `VITE_API_BASE_URL` pointing to your deployed backend URL (e.g. `https://your-backend.onrender.com/api`).
+4. Deploy!

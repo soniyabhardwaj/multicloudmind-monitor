@@ -11,7 +11,12 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+const allowedOrigin = process.env.FRONTEND_URL?.trim() || '*';
+app.use(
+  cors({
+    origin: allowedOrigin === '*' ? '*' : allowedOrigin.split(',').map((u) => u.trim()),
+  })
+);
 app.use(express.json());
 
 app.get('/', (_req, res) => {

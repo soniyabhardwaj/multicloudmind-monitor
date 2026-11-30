@@ -106,8 +106,8 @@ export default function App() {
               </strong>
               <p>
                 {dashboard.mode === 'live'
-                  ? 'Streaming from localhost:5000'
-                  : 'Start Node API on :5000 for live data'}
+                  ? 'Streaming live API data'
+                  : 'Backend unreachable — showing demo data'}
               </p>
             </div>
           </div>
