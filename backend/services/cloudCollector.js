@@ -1,3 +1,4 @@
+import { fetchAwsResources } from './awsService.js';
 import { normalizeCloudPayload } from './cloudNormalizer.js';
 import { saveAnomalies, saveRecommendations, saveResources } from './store.js';
 
@@ -156,11 +157,27 @@ function buildRecommendations(resources) {
 }
 
 export async function collectAndNormalizeCloudData() {
-  const normalized = [
-    ...getRawAwsPayloads().map((item) => normalizeCloudPayload('AWS', item)),
-    ...getRawAzurePayloads().map((item) => normalizeCloudPayload('Azure', item)),
-    ...getRawGcpPayloads().map((item) => normalizeCloudPayload('GCP', item)),
-  ];
+  const useMock = process.env.USE_MOCK_CLOUD !== 'false';
+
+  // ---- AWS: Try real CloudWatch first, fallback to mock ----
+  let awsResources = [];
+  if (!useMock) {
+    const realAws = await fetchAwsResources();
+    if (realAws && realAws.length > 0) {
+      awsResources = realAws; // Already normalized by awsService
+      console.log(`[Collector] Using REAL AWS data: ${awsResources.length} instances`);
+    } else {
+      console.log('[Collector] No real AWS instances found, using mock AWS data.');
+      awsResources = getRawAwsPayloads().map((item) => normalizeCloudPayload('AWS', item));
+    }
+  } else {
+    awsResources = getRawAwsPayloads().map((item) => normalizeCloudPayload('AWS', item));
+  }
+
+  const azureResources = getRawAzurePayloads().map((item) => normalizeCloudPayload('Azure', item));
+  const gcpResources = getRawGcpPayloads().map((item) => normalizeCloudPayload('GCP', item));
+
+  const normalized = [...awsResources, ...azureResources, ...gcpResources];
 
   const recommendations = buildRecommendations(normalized);
 

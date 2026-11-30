@@ -9,6 +9,9 @@
     "dev": "node --watch server.js"
   },
   "dependencies": {
+    "@aws-sdk/client-cloudwatch": "^3.1181.0",
+    "@aws-sdk/client-cost-explorer": "^3.1181.0",
+    "@aws-sdk/client-ec2": "^3.1181.0",
     "@supabase/supabase-js": "^2.120.0",
     "axios": "^1.7.9",
     "cors": "^2.8.5",
